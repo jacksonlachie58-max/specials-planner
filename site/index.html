@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Specials Planner</title>
+<meta name="description" content="Search Woolworths specials, see each product's price history, and plan how many to buy when items are on special.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛒</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky header band + one centred working column; deals as a scannable list,
+   carts as list + detail; specials shown as yellow shelf tickets. */
+:root {
+  --bg: #f2f3f0;
+  --surface: #ffffff;
+  --surface-2: #eaece7;
+  --line: #d9dcd5;
+  --ink: #15181a;
+  --ink-2: #474c4f;
+  --muted: #6b7073;
+  --accent: #0d6b60;
+  --accent-ink: #0a564d;
+  --accent-soft: #e0efeb;
+  --on-accent: #ffffff;
+  --ticket: #ffd84a;
+  --ticket-ink: #261d00;
+  --good-ink: #1b6a2a;
+  --good-soft: #e2f2e4;
+  --warn-ink: #7a5200;
+  --warn-soft: #fbeecd;
+  --info-ink: #1c5cab;
+  --info-soft: #e5effb;
+  --danger: #b3261e;
+  --chart-line: #2a78d6;
+  --sale-band: rgba(255, 200, 30, 0.30);
+  --grid: #e6e8e3;
+  --shadow: 0 1px 2px rgba(20, 24, 26, .06), 0 6px 20px rgba(20, 24, 26, .08);
+  --scrim: rgba(10, 12, 14, .4);
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111413; --surface: #191c1b; --surface-2: #232725; --line: #303532; --ink: #eef0ec; --ink-2: #c4c8c2;
+    --muted: #979c96; --accent: #3fb3a3; --accent-ink: #79d0c3; --accent-soft: #15302c; --on-accent: #06201c;
+    --ticket: #f5cb3a; --ticket-ink: #1f1700; --good-ink: #86d68f; --good-soft: #16301b; --warn-ink: #f0c56a;
+    --warn-soft: #33290f; --info-ink: #8fbdf2; --info-soft: #15263b; --danger: #f08a82; --chart-line: #3987e5;
+    --sale-band: rgba(245, 203, 58, 0.18); --grid: #2a2e2c; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+    --scrim: rgba(0, 0, 0, .55); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111413; --surface: #191c1b; --surface-2: #232725; --line: #303532; --ink: #eef0ec; --ink-2: #c4c8c2;
+  --muted: #979c96; --accent: #3fb3a3; --accent-ink: #79d0c3; --accent-soft: #15302c; --on-accent: #06201c;
+  --ticket: #f5cb3a; --ticket-ink: #1f1700; --good-ink: #86d68f; --good-soft: #16301b; --warn-ink: #f0c56a;
+  --warn-soft: #33290f; --info-ink: #8fbdf2; --info-soft: #15263b; --danger: #f08a82; --chart-line: #3987e5;
+  --sale-band: rgba(245, 203, 58, 0.18); --grid: #2a2e2c; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  --scrim: rgba(0, 0, 0, .55); color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+.thumb { width: 52px; height: 52px; flex: none; object-fit: contain; border-radius: 6px; background: #fff; }
+.prod-main { display: flex; gap: 12px; align-items: center; }
+.prod-main > div { min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+a { color: var(--accent-ink); }
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; }
+h2 { font-size: 1.05rem; margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.num { font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* header */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding-block: 10px; }
+.brand { display: flex; align-items: baseline; gap: 8px; margin-right: 6px; }
+.brand b { font-family: var(--font-num); font-size: 1.45rem; letter-spacing: .01em; }
+.brand span { color: var(--muted); font-size: .8rem; }
+.tabs { display: flex; gap: 2px; }
+.tab { border: 0; background: none; color: var(--ink-2); padding: 6px 14px; border-radius: 999px; cursor: pointer; font-weight: 500; }
+.tab:hover { background: var(--surface-2); }
+.tab.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.status { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: .82rem; color: var(--ink-2); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
+.dot.ok { background: #13a34a; } .dot.stale { background: #e8a400; } .dot.busy { background: var(--accent); }
+.notice { background: var(--warn-soft); color: var(--warn-ink); font-size: .88rem; }
+.notice .inner { max-width: 1160px; margin: 0 auto; padding-block: 9px; }
+
+main.wrap { max-width: 1160px; margin: 0 auto; padding-block: 18px 40px; }
+.footer { max-width: 1160px; margin: 0 auto; padding-block: 8px 28px; color: var(--muted); font-size: .8rem; text-align: center; }
+
+/* controls */
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-weight: 500; }
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+.btn-sm { padding: 4px 10px; font-size: .85rem; }
+.btn-danger { color: var(--danger); }
+.btn-danger.armed { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+input, select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+input.n { width: 64px; padding: 4px 6px; }
+input.n-lg { width: 76px; }
+
+/* deals */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters #q { flex: 1 1 280px; min-width: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: .88rem; user-select: none; }
+.chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.chip input { margin: 0; accent-color: var(--accent); }
+.count { margin: 12px 0 8px; font-size: .85rem; color: var(--muted); }
+.list { display: grid; gap: 8px; }
+.prod { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+.prod:hover { border-color: var(--accent); }
+.prod-main { min-width: 0; cursor: pointer; }
+.prod-name { font-weight: 600; }
+.prod-meta { font-size: .8rem; color: var(--muted); margin-top: 1px; }
+.prod-pattern { font-size: .82rem; color: var(--ink-2); margin-top: 4px; }
+.conf { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: var(--line); }
+.conf.high { background: var(--accent); } .conf.medium { background: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+
+/* price: a plain shelf label, or a yellow special ticket */
+.price-tag { text-align: right; min-width: 116px; }
+.price-tag .amt { font-family: var(--font-num); font-weight: 700; font-size: 1.6rem; line-height: 1; }
+.price-tag .unit { font-size: .74rem; color: var(--muted); margin-top: 3px; }
+.ticket { display: inline-block; background: var(--ticket); color: var(--ticket-ink); border-radius: 4px; padding: 4px 9px 5px; text-align: right; position: relative; }
+.ticket::before { content: ""; position: absolute; left: -5px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--surface); }
+.ticket .amt { font-size: 1.7rem; }
+.ticket .was { font-size: .74rem; font-weight: 600; letter-spacing: .02em; }
+.low { display: inline-block; margin-top: 4px; font-size: .72rem; font-weight: 600; color: var(--good-ink); background: var(--good-soft); padding: 1px 7px; border-radius: 999px; }
+
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .74rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
+.b-sale { background: var(--ticket); color: var(--ticket-ink); }
+.b-info { background: var(--info-soft); color: var(--info-ink); }
+.b-warn { background: var(--warn-soft); color: var(--warn-ink); }
+.b-muted { background: var(--surface-2); color: var(--ink-2); }
+.b-good { background: var(--good-soft); color: var(--good-ink); }
+
+/* carts */
+.carts { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
+.cart-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 72px); }
+.cart-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cart-link { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.cart-link:hover { background: var(--surface-2); }
+.cart-link.active { background: var(--accent-soft); }
+.cart-link b { display: block; }
+.save-state { font-size: .78rem; color: var(--muted); margin-top: 10px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.cart-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.cart-head h2 { font-size: 1.4rem; font-family: var(--font-num); letter-spacing: .01em; }
+.cart-head .grow { flex: 1; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; }
+.tile .k { font-size: .78rem; color: var(--ink-2); }
+.tile .v { font-family: var(--font-num); font-weight: 700; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: .75rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: .86rem; max-width: 70ch; }
+.lines { display: grid; gap: 8px; }
+.line { display: grid; gap: 16px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.line.std { grid-template-columns: minmax(0, 1fr) 150px 112px 96px 32px; }
+.line.max { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) 32px; }
+.line.on-sale { box-shadow: inset 4px 0 0 var(--ticket); }
+.usage { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: .84rem; color: var(--ink-2); margin-top: 8px; }
+.usage label { display: inline-flex; align-items: center; gap: 5px; }
+.usage select { padding: 4px 6px; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.stepper button { border: 0; background: var(--surface-2); width: 30px; height: 30px; cursor: pointer; font-size: 1rem; }
+.stepper input { border: 0; border-radius: 0; width: 44px; text-align: center; padding: 4px; }
+.rec { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: center; }
+.rec-qty { text-align: center; min-width: 62px; }
+.rec-qty .lbl { display: block; font-size: .66rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.rec-qty .q { font-family: var(--font-num); font-weight: 700; font-size: 2.1rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.rec-text { font-size: .86rem; color: var(--ink-2); margin-top: 3px; }
+.rec-cost { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+.x { border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; border-radius: 6px; width: 32px; height: 32px; }
+.x:hover { background: var(--surface-2); color: var(--danger); }
+.empty { text-align: center; padding: 36px 20px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); }
+.empty .btn { margin-top: 8px; }
+.import { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--info-soft); color: var(--info-ink); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; font-size: .88rem; }
+
+/* options */
+.options { max-width: 760px; display: grid; gap: 22px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 10px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* dialogs, menu, toast */
+dialog { border: 1px solid var(--line); border-radius: 14px; padding: 0; background: var(--surface); color: var(--ink); width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-shadow: var(--shadow); }
+dialog:focus { outline: none; }
+dialog::backdrop { background: var(--scrim); }
+.dlg-narrow { width: min(480px, calc(100vw - 32px)); }
+.dlg-body { padding: 20px 22px; position: relative; display: grid; gap: 14px; }
+.dlg-close { position: absolute; top: 12px; right: 12px; }
+.field { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; }
+.radio { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.radio:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.radio input { accent-color: var(--accent); margin-top: 3px; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; }
+.pd-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; padding-right: 64px; }
+.pd-title { font-size: 1.3rem; margin: 0 0 4px; }
+.episodes-wrap { overflow-x: auto; }
+.episodes { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.episodes th, .episodes td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.episodes th { color: var(--ink-2); font-weight: 600; }
+.episodes .r { text-align: right; font-variant-numeric: tabular-nums; }
+.menu { position: absolute; z-index: 50; min-width: 230px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; }
+.menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.menu button:hover { background: var(--surface-2); }
+.menu .ttl { font-size: .72rem; color: var(--muted); padding: 4px 10px; text-transform: uppercase; letter-spacing: .06em; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(16px); opacity: 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: .9rem; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 100; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+textarea.copy { width: 100%; min-height: 220px; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+
+/* chart */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-key { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--ink-2); }
+.k-line, .k-dash { display: inline-block; width: 16px; vertical-align: middle; margin-right: 5px; border-top: 2px solid var(--chart-line); }
+.k-dash { border-top: 2px dashed var(--muted); }
+.k-band { display: inline-block; width: 14px; height: 10px; border-radius: 2px; background: var(--sale-band); outline: 1px solid var(--ticket); vertical-align: middle; margin-right: 5px; }
+.tip { position: fixed; z-index: 200; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 10px; font-size: .82rem; }
+
+@media (max-width: 820px) {
+  .top { position: static; }
+  .status { margin-left: 0; width: 100%; justify-content: space-between; }
+  .carts { grid-template-columns: 1fr; }
+  .cart-list { position: static; }
+  .prod { grid-template-columns: minmax(0, 1fr) auto; }
+  .prod > .btn { grid-column: 1 / -1; justify-self: start; }
+  .line.std, .line.max { grid-template-columns: minmax(0, 1fr) 32px; }
+  .line.std > :not(:first-child):not(.x), .line.max > :not(:first-child):not(.x) { grid-column: 1; }
+  .line .x { grid-row: 1; grid-column: 2; align-self: start; }
+  .pd-head { grid-template-columns: 1fr; padding-right: 0; }
+  .pd-head > :first-child { padding-right: 64px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner gutter">
+    <div class="brand"><b>Specials Planner</b><span>Woolworths prices</span></div>
+    <nav class="tabs" aria-label="Views">
+      <button class="tab" data-view="deals" id="tab-deals">Deals</button>
+      <button class="tab" data-view="carts" id="tab-carts">My carts</button>
+      <button class="tab" data-view="options" id="tab-options">Options</button>
+    </nav>
+    <div class="status">
+      <span id="status"><span class="dot busy"></span>Loading prices…</span>
+      <button class="btn btn-sm" id="check-now" title="Look for a newer price update">Check for new prices</button>
+    </div>
+  </div>
+</header>
+<div id="notice" class="notice" hidden><div class="inner gutter" id="notice-text"></div></div>
+
+<main class="wrap gutter">
+  <section id="view-deals" hidden>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search all Woolworths products…" autocomplete="off" aria-label="Search products">
+      <select id="group" aria-label="Department"><option value="">All departments</option></select>
+      <select id="sort" aria-label="Sort by">
+        <option value="">Best match / biggest discount</option>
+        <option value="discount">Biggest discount</option>
+        <option value="saving">Biggest $ saving</option>
+        <option value="price">Lowest price</option>
+        <option value="unitPrice">Lowest unit price</option>
+        <option value="frequency">Most often on special</option>
+        <option value="name">Name</option>
+      </select>
+      <label class="chip"><input id="f-sale" type="checkbox"> On special</label>
+      <label class="chip"><input id="f-half" type="checkbox"> Half price</label>
+      <label class="chip" title="Only items with a regular, predictable special pattern"><input id="f-pattern" type="checkbox"> Regular specials</label>
+    </div>
+    <div class="count" id="count">Loading 24,000+ products…</div>
+    <div class="list" id="results"></div>
+    <p style="text-align:center"><button class="btn" id="more" hidden>Show more</button></p>
+  </section>
+
+  <section id="view-carts" hidden>
+    <div class="carts">
+      <aside class="cart-list">
+        <div class="cart-list-head"><h2>Saved carts</h2><button class="btn btn-primary btn-sm" id="new-cart">+ New cart</button></div>
+        <div id="cart-list"></div>
+        <div class="save-state" id="save-state">Checking where your carts are saved…</div>
+      </aside>
+      <div id="cart-detail"></div>
+    </div>
+  </section>
+
+  <section id="view-options" hidden>
+    <form class="options" id="prefs-form">
+      <div class="panel">
+        <h2>Savings maximiser</h2>
+        <label class="row">I shop every <input id="pref-shop" class="n" type="number" min="1" max="31" step="1"> days</label>
+        <label class="row">Never stock up more than <input id="pref-weeks" class="n" type="number" min="1" max="104" step="1"> weeks' worth of anything</label>
+        <label class="row">Plan the time between specials as
+          <select id="pref-gap"><option value="typical">typical (median gap)</option><option value="cautious">cautious (longer gap, buy a bit more)</option></select>
+        </label>
+        <div class="row"><button class="btn btn-primary" type="submit">Save options</button><span id="prefs-saved" class="muted small"></span></div>
+      </div>
+      <div class="panel">
+        <h2>Prices</h2>
+        <div id="data-info" class="small">Loading…</div>
+        <div class="row"><button class="btn btn-sm" type="button" id="check-now-2">Check for new prices</button></div>
+        <p class="hint" id="refresh-info">Prices refresh automatically every day at about 12:30pm (AEDT) from hotprices.org, which records Woolworths online prices. New weekly specials start on Wednesdays. This page checks for new prices every 15 minutes while it's open.</p>
+      </div>
+      <div class="panel">
+        <h2>Your carts</h2>
+        <p class="hint" id="storage-info">Checking…</p>
+      </div>
+      <div class="panel">
+        <h2>How specials are worked out</h2>
+        <p class="hint">A price counts as a special when it is at least 10% below the product's regular price (the highest price within 8 weeks either side). A cheaper price lasting more than 6 weeks is treated as a permanent price change. Patterns use the last 12 months. Online prices can differ from in-store and by region, and multi-buy deals such as "2 for $5" aren't shown. Not affiliated with Woolworths.</p>
+      </div>
+    </form>
+  </section>
+</main>
+<div class="footer gutter">Prices: hotprices.org (Woolworths online) · Not affiliated with Woolworths</div>
+
+<dialog id="product-dialog"><div class="dlg-body" id="product-body"></div></dialog>
+
+<dialog id="cart-dialog" class="dlg-narrow">
+  <form id="cart-form" class="dlg-body">
+    <h2>New cart</h2>
+    <label class="field">Name <input id="cart-name" name="name" required maxlength="80" placeholder="e.g. Weekly basics"></label>
+    <fieldset class="field">
+      <legend class="small muted">Type</legend>
+      <label class="radio"><input type="radio" name="type" value="standard" id="type-standard" checked>
+        <span><b>Standard</b><br><span class="muted small">A preset list with fixed quantities. Shows today's prices and specials.</span></span></label>
+      <label class="radio"><input type="radio" name="type" value="maximiser" id="type-maximiser">
+        <span><b>Savings maximiser</b><br><span class="muted small">Say how much you use; it tells you how many to buy when an item is on special so you're covered until the next one.</span></span></label>
+    </fieldset>
+    <div class="actions"><button class="btn" type="button" id="cart-cancel">Cancel</button><button class="btn btn-primary" type="submit">Create cart</button></div>
+  </form>
+</dialog>
+
+<dialog id="copy-dialog" class="dlg-narrow">
+  <div class="dlg-body">
+    <h2>Your shopping list</h2>
+    <p class="small muted">Select the text and copy it.</p>
+    <textarea class="copy" id="copy-text" readonly aria-label="Shopping list"></textarea>
+    <div class="actions"><button class="btn btn-primary" type="button" id="copy-close">Done</button></div>
+  </div>
+</dialog>
+
+<div id="menu" class="menu" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="planner.js"></script>
+<script>
+'use strict';
+/* ---------------------------------------------------------------- helpers */
+const $ = (s, r = document) => r.querySelector(s);
+function el(tag, props, ...kids) {
+  const [t, ...cls] = tag.split('.');
+  const n = document.createElement(t || 'div');
+  if (cls.length) n.className = cls.join(' ');
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+    else if (k === 'class') n.className = (n.className + ' ' + v).trim();
+    else if (k === 'text') n.textContent = v;
+    else if (k === 'dataset') Object.assign(n.dataset, v);
+    else if (typeof v === 'boolean') n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k.nodeType ? k : String(k));
+  return n;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs) { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) if (v != null) n.setAttribute(k, v); return n; }
+const debounce = (fn, ms) => { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; };
+const money = (n) => (n == null ? '–' : '$' + Number(n).toFixed(2));
+const pct = (d) => Math.round(d * 100) + '%';
+const P = window.Planner;
+function localISO(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+const fmtDate = (iso, year) => (iso ? P.shortDate(iso) + (year ? ' ' + iso.slice(0, 4) : '') : '–');
+function relDays(iso) {
+  const d = P.diffDays(iso, S.today);
+  if (d < 0) return 'overdue';
+  if (d === 0) return 'today';
+  if (d === 1) return 'tomorrow';
+  return `in ${d} days`;
+}
+function thumb(id) {
+  return el('img.thumb', { src: `https://cdn0.woolworths.media/content/wowproductimages/medium/${id}.jpg`, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: (e) => { e.target.style.visibility = 'hidden'; } });
+}
+function gapText(days) { if (!days) return ''; if (days < 10) return `${days} days`; const w = Math.round(days / 7); return w === 1 ? 'week' : `${w} weeks`; }
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3400); }
+function notice(msg) { $('#notice').hidden = !msg; $('#notice-text').textContent = msg || ''; }
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function stable(v) { return JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x)); }
+
+/* ---------------------------------------------------------------- state */
+const CONF = { h: 'high', m: 'medium', l: 'low' };
+const S = {
+  meta: null, products: [], byId: new Map(), catName: {}, catGroup: {}, shards: new Map(),
+  view: 'deals', cartId: lsGet('sp:cart'), today: localISO(), shown: 40, results: [], isOwner: false,
+};
+
+/* ---------------------------------------------------------------- price data */
+async function fetchJSON(path) {
+  const r = await fetch(path, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}
+function decodeProducts(j) {
+  const out = [];
+  const iCat = j.fields.indexOf('cat');
+  for (const row of j.rows) {
+    const p = {};
+    j.fields.forEach((f, i) => { p[f] = row[i]; });
+    for (const f of j.dateFields) p[f] = p[f] == null ? null : P.addDays(j.dataDate, p[f]);
+    p.onSale = !!p.onSale;
+    p.confidence = CONF[p.confidence] || null;
+    const cat = row[iCat];
+    p.categoryName = cat ? S.catName[cat] || null : null;
+    p.group = cat ? S.catGroup[cat] || null : null;
+    p._s = p.name.toLowerCase();
+    out.push(p);
+  }
+  return out;
+}
+async function loadData() {
+  const meta = await fetchJSON('data/meta.json');
+  for (const g of meta.categories) for (const c of g.subcategories) { S.catName[c.code] = c.name; S.catGroup[c.code] = g.name; }
+  const products = decodeProducts(await fetchJSON('data/products.json'));
+  S.meta = meta;
+  S.products = products;
+  S.byId = new Map(products.map((p) => [p.id, p]));
+  S.shards.clear();
+  const sel = $('#group');
+  if (sel.options.length === 1) sel.append(...meta.categories.map((g) => el('option', { value: g.name, text: g.name })), el('option', { value: 'Uncategorised', text: 'Uncategorised' }));
+  renderStatus();
+}
+async function loadHistory(id) {
+  const k = id % S.meta.shards;
+  if (!S.shards.has(k)) S.shards.set(k, fetchJSON(`data/h/${String(k).padStart(2, '0')}.json`).catch((e) => { S.shards.delete(k); throw e; }));
+  const rec = (await S.shards.get(k))[id];
+  if (!rec) return { history: [], episodes: [] };
+  const dd = S.meta.dataDate;
+  return {
+    history: rec.h.map(([d, price]) => ({ date: P.addDays(dd, d), price })),
+    episodes: rec.e.map(([s, e, price, discount]) => ({ start: P.addDays(dd, s), end: P.addDays(dd, e), price, discount, ongoing: e >= 0 })),
+  };
+}
+let checking = false;
+async function checkForUpdate(manual) {
+  if (checking || !S.meta) return;
+  checking = true;
+  renderStatus();
+  try {
+    const meta = await fetchJSON('data/meta.json');
+    if (meta.version !== S.meta.version) {
+      await loadData();
+      toast(`New prices loaded — as of ${fmtDate(S.meta.dataDate)}`);
+      refreshView();
+    } else if (manual) {
+      toast(`You have the latest prices (as of ${fmtDate(S.meta.dataDate)}).`);
+    }
+  } catch (e) {
+    if (manual) toast("Couldn't check for new prices. Try again in a moment.");
+  } finally {
+    checking = false;
+    renderStatus();
+  }
+}
+function renderStatus() {
+  const st = $('#status');
+  st.replaceChildren();
+  if (!S.meta) { st.append(el('span.dot.busy'), 'Loading prices…'); return; }
+  const age = P.diffDays(S.today, S.meta.dataDate);
+  st.append(el('span.dot.' + (checking ? 'busy' : age > 2 ? 'stale' : 'ok')),
+    checking ? 'Checking for new prices…' : `Prices as of ${fmtDate(S.meta.dataDate)}`);
+  st.title = `${S.meta.productCount.toLocaleString()} products · ${S.meta.onSaleCount.toLocaleString()} on special · updated ${new Date(S.meta.builtAt).toLocaleString('en-AU')}`;
+  for (const b of [$('#check-now'), $('#check-now-2')]) b.disabled = checking;
+  $('#data-info').textContent = `${S.meta.productCount.toLocaleString()} Woolworths products, prices as of ${fmtDate(S.meta.dataDate, true)} (${S.meta.onSaleCount.toLocaleString()} on special). Last refreshed ${new Date(S.meta.builtAt).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })}.`;
+  if (age > 2) notice(`These prices are from ${fmtDate(S.meta.dataDate)}. The daily refresh hasn't run for a few days, so current specials may differ.`);
+}
+
+/* ---------------------------------------------------------------- saved carts (account or this browser) */
+const DEFAULT_PREFS = { shopEveryDays: 7, maxStockWeeks: 12, gapMode: 'typical' };
+const LOCAL_KEY = 'sp:data:v1';
+const Store = { mode: 'local', reason: 'loading', ref: null, data: null, lastJSON: '', writing: false, dirty: false, local: null, offerImport: false };
+function normalise(d) {
+  const carts = Array.isArray(d && d.carts) ? d.carts.filter((c) => c && c.id && Array.isArray(c.items)).map((c) => ({
+    id: String(c.id), name: String(c.name || 'Cart').slice(0, 80), type: c.type === 'maximiser' ? 'maximiser' : 'standard',
+    created: c.created || null, updated: c.updated || null,
+    items: c.items.filter((i) => Number.isFinite(Number(i.productId))).map((i) => ({
+      productId: Number(i.productId), qty: clampNum(i.qty, 0, 999, 1, true), usageQty: clampNum(i.usageQty, 0, 9999, 1),
+      usagePeriod: P.PERIOD_DAYS[i.usagePeriod] ? i.usagePeriod : 'week', onHand: clampNum(i.onHand, 0, 9999, 0),
+      shelfLifeDays: i.shelfLifeDays ? clampNum(i.shelfLifeDays, 1, 3650, null, true) : null,
+    })),
+  })) : [];
+  const prefs = { ...DEFAULT_PREFS, ...((d && d.prefs) || {}) };
+  prefs.shopEveryDays = clampNum(prefs.shopEveryDays, 1, 31, 7, true);
+  prefs.maxStockWeeks = clampNum(prefs.maxStockWeeks, 1, 104, 12);
+  prefs.gapMode = prefs.gapMode === 'cautious' ? 'cautious' : 'typical';
+  return { carts, prefs };
+}
+function clampNum(v, lo, hi, dflt, int) { let n = Number(v); if (!Number.isFinite(n)) return dflt; n = Math.min(hi, Math.max(lo, n)); return int ? Math.round(n) : n; }
+const emptyData = () => normalise({});
+function readLocal() { const s = lsGet(LOCAL_KEY); if (!s) return null; try { return normalise(JSON.parse(s)); } catch { return null; } }
+
+/* Carts are kept in this browser (localStorage). */
+function initStore() {
+  Store.local = readLocal();
+  Store.data = Store.local || emptyData();
+  useLocal(lsSet('sp:probe', '1') ? 'browser' : 'error');
+}
+function useLocal(reason) {
+  Store.mode = 'local'; Store.reason = reason; Store.ref = null;
+  Store.data = Store.local || Store.data || emptyData();
+  afterStoreChange();
+}
+function afterStoreChange() {
+  renderSaveState();
+  if (S.view === 'carts') renderCarts();
+  if (S.view === 'options') renderOptions();
+}
+function renderSaveState(override) {
+  const txt = override || ({
+    account: 'Saved to your claude.ai account. Only you can see your carts, on any device.',
+    'signed-out': 'Saved in this browser only. Sign in to claude.ai to keep your carts with your account.',
+    'view-only': 'Saved in this browser only. You can view this page but not save to it — ask the person who shared it for Contributor access to keep carts with your account.',
+    browser: 'Saved in this browser on this device. Carts stay here until you clear your browser data.',
+    error: "This browser isn't letting the page save, so carts will be lost when you close it (private windows often do this).",
+    loading: 'Checking where your carts are saved…',
+  })[Store.mode === 'account' ? 'account' : Store.reason];
+  $('#save-state').textContent = txt;
+  $('#storage-info').textContent = txt;
+}
+/** Call after every change to Store.data. */
+function commit() {
+  if (Store.mode === 'account') { saveAccount(); return; }
+  if (!lsSet(LOCAL_KEY, JSON.stringify(Store.data))) toast("This browser won't let the page save. Your changes will be lost when you close it.");
+  Store.local = Store.data;
+}
+const saveAccount = debounce(async () => {
+  if (Store.writing) { Store.dirty = true; return; }
+  Store.writing = true;
+  try {
+    do {
+      Store.dirty = false;
+      const body = JSON.parse(JSON.stringify(Store.data));
+      Store.lastJSON = stable(normalise(body));
+      try { await Store.ref.set(body); }
+      catch (e) {
+        if (e && e.code === 'unavailable') { await new Promise((r) => setTimeout(r, 800 + Math.random() * 800)); await Store.ref.set(body); }
+        else throw e;
+      }
+    } while (Store.dirty);
+  } catch (e) {
+    if (e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'not_granted')) {
+      useLocal(e.code === 'invalid_argument' ? 'view-only' : 'error');
+      commit();
+      toast('Saved in this browser instead.');
+    } else if (e && e.code === 'quota_exceeded') {
+      toast('Your carts are too large to save. Remove some items and try again.');
+    } else {
+      toast("Couldn't save your carts just now. Your next change will try again.");
+    }
+  } finally { Store.writing = false; }
+}, 500);
+
+const prefs = () => Store.data.prefs;
+const carts = () => Store.data.carts;
+const findCart = (id) => carts().find((c) => c.id === id);
+function touch(c) { c.updated = new Date().toISOString(); }
+function createCart(name, type) {
+  const c = { id: newId(), name: name.trim().slice(0, 80) || 'Cart', type, items: [], created: new Date().toISOString(), updated: null };
+  touch(c); carts().push(c); commit(); return c;
+}
+function addItem(cartId, productId) {
+  const c = findCart(cartId); if (!c) return null;
+  const it = c.items.find((i) => i.productId === productId);
+  if (it) { if (c.type === 'standard') it.qty = Math.min(999, it.qty + 1); }
+  else c.items.push({ productId, qty: 1, usageQty: 1, usagePeriod: 'week', onHand: 0, shelfLifeDays: null });
+  touch(c); commit(); return c;
+}
+function updateItem(cartId, productId, fields) {
+  const c = findCart(cartId); const it = c && c.items.find((i) => i.productId === productId); if (!it) return;
+  Object.assign(it, fields); touch(c); commit();
+}
+function removeItem(cartId, productId) { const c = findCart(cartId); if (!c) return; c.items = c.items.filter((i) => i.productId !== productId); touch(c); commit(); }
+
+/* ---------------------------------------------------------------- routing */
+const VIEWS = ['deals', 'carts', 'options'];
+function show(view, setHash = true) {
+  S.view = VIEWS.includes(view) ? view : 'deals';
+  for (const v of VIEWS) { $('#view-' + v).hidden = v !== S.view; $('#tab-' + v).classList.toggle('active', v === S.view); }
+  if (setHash && location.hash !== '#' + S.view) history.replaceState(null, '', '#' + S.view);
+  refreshView();
+}
+function refreshView() {
+  if (S.view === 'deals') runSearch(false);
+  if (S.view === 'carts') renderCarts();
+  if (S.view === 'options') renderOptions();
+}
+
+/* ---------------------------------------------------------------- deals */
+function patternLine(p) {
+  if (p.confidence) {
+    const parts = [`On special ~${p.salesPerYear}× a year (about every ${gapText(p.medianGap)})`];
+    if (p.onSale && p.saleEndEst) parts.push(`special likely ends ~${fmtDate(p.saleEndEst)}`);
+    else if (!p.onSale && p.nextSale) parts.push(P.diffDays(p.nextSale, S.today) < 0 ? `next special overdue (was expected ~${fmtDate(p.nextSale)})` : `next expected ${relDays(p.nextSale)} (~${fmtDate(p.nextSale)})`);
+    if (p.typicalSalePrice) parts.push(`usually ${money(p.typicalSalePrice)} on special`);
+    return parts.join(' · ');
+  }
+  const span = p.historyDays >= 60 ? `${Math.round(p.historyDays / 30.4)} months` : `${Math.max(1, Math.round(p.historyDays / 7))} week${p.historyDays < 11 ? '' : 's'}`;
+  if (p.historyDays < 60) return `Only ${span} of price history so far — too soon to predict specials`;
+  if (p.saleCount === 0) return `Not on special in the last ${span}`;
+  if (p.saleCount === 1) return `On special once in the last ${span} — no pattern yet`;
+  return 'No reliable special pattern yet';
+}
+function priceTag(p) {
+  const unit = p.unitPrice ? el('div.unit', { text: `${money(p.unitPrice)} per ${p.unitLabel}` }) : null;
+  if (!p.onSale) return el('div.price-tag', null, el('div.amt', { text: money(p.price) }), unit);
+  return el('div.price-tag', null,
+    el('div.ticket', null, el('div.amt', { text: money(p.price) }), el('div.was', { text: `SAVE ${money(p.regular - p.price)} · was ${money(p.regular)}` })),
+    unit,
+    p.lowest12m != null && p.price <= p.lowest12m ? el('div', null, el('span.low', { text: 'Lowest in 12 months' })) : null);
+}
+function productRow(p) {
+  return el('div.prod', null,
+    el('div.prod-main', { onclick: () => openProduct(p.id), title: 'Show price history' }, thumb(p.id), el('div', null,
+      el('div.prod-name', { text: p.name }),
+      el('div.prod-meta', { text: [p.size, p.categoryName].filter(Boolean).join(' · ') }),
+      el('div.prod-pattern', null, el('span.conf' + (p.confidence ? '.' + p.confidence : ''), { title: p.confidence ? `${p.confidence} confidence pattern` : 'no pattern' }), patternLine(p)))),
+    priceTag(p),
+    el('button.btn.btn-sm', { text: '+ Add', onclick: (e) => openAddMenu(e.currentTarget, p) }));
+}
+function search() {
+  const q = $('#q').value.trim().toLowerCase();
+  const toks = q.split(/\s+/).filter(Boolean);
+  const group = $('#group').value, onSale = $('#f-sale').checked, half = $('#f-half').checked, pattern = $('#f-pattern').checked;
+  let sort = $('#sort').value || (toks.length ? 'relevance' : 'discount');
+  let res = toks.length ? S.products.filter((p) => toks.every((t) => p._s.includes(t))) : S.products.slice();
+  if (group) res = res.filter((p) => (p.group || 'Uncategorised') === group);
+  if (onSale || half) res = res.filter((p) => p.onSale && (!half || p.discount >= 0.45));
+  if (pattern) res = res.filter((p) => p.confidence === 'high' || p.confidence === 'medium');
+  const by = {
+    relevance: (a, b) => rank(a) - rank(b) || a._s.localeCompare(b._s),
+    discount: (a, b) => b.discount - a.discount || a._s.localeCompare(b._s),
+    saving: (a, b) => (b.onSale ? b.regular - b.price : 0) - (a.onSale ? a.regular - a.price : 0),
+    price: (a, b) => a.price - b.price,
+    unitPrice: (a, b) => (a.unitPrice == null) - (b.unitPrice == null) || (a.unitPrice || 0) - (b.unitPrice || 0),
+    frequency: (a, b) => (b.salesPerYear || 0) - (a.salesPerYear || 0),
+    name: (a, b) => a._s.localeCompare(b._s),
+  };
+  const first = toks[0] || '';
+  const re = first ? new RegExp('\\b' + first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : null;
+  function rank(p) { return p._s.startsWith(q) ? 0 : re && re.test(p._s) ? 1 : 2; }
+  res.sort(by[sort] || by.discount);
+  return res;
+}
+function runSearch(reset = true) {
+  if (!S.products.length) return;
+  if (reset) S.shown = 40;
+  S.results = search();
+  const box = $('#results');
+  box.replaceChildren(...S.results.slice(0, S.shown).map(productRow));
+  const n = S.results.length;
+  $('#count').textContent = n ? `${n.toLocaleString()} product${n === 1 ? '' : 's'}${S.shown < n ? ` · showing ${S.shown.toLocaleString()}` : ''}` : 'No products match. Try fewer words or clear a filter.';
+  $('#more').hidden = S.shown >= n;
+}
+
+/* ---------------------------------------------------------------- add-to-cart menu */
+function openAddMenu(anchor, p) {
+  const menu = $('#menu');
+  const lastId = lsGet('sp:lastAdd');
+  const list = [...carts()].sort((a, b) => (b.id === lastId) - (a.id === lastId));
+  const add = (c) => {
+    closeMenu();
+    addItem(c.id, p.id);
+    lsSet('sp:lastAdd', c.id);
+    toast(`Added ${p.name} to ${c.name}${c.type === 'maximiser' ? ' — set how much you use in My carts' : ''}`);
+    renderCartList();
+  };
+  menu.replaceChildren(el('div.ttl', { text: 'Add to cart' }),
+    ...list.map((c) => el('button', { onclick: () => add(c) }, c.name, ' ', el('span.muted.small', { text: c.type === 'maximiser' ? '· maximiser' : '' }))),
+    el('button', { text: '+ New cart…', onclick: async () => { closeMenu(); const c = await newCartDialog(); if (c) add(c); } }));
+  menu.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  const left = Math.min(r.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8) + window.scrollX;
+  menu.style.left = Math.max(8, left) + 'px';
+  menu.style.top = r.bottom + 4 + window.scrollY + 'px';
+  setTimeout(() => document.addEventListener('click', outsideMenu), 0);
+}
+function outsideMenu(e) { if (!$('#menu').contains(e.target)) closeMenu(); }
+function closeMenu() { $('#menu').hidden = true; document.removeEventListener('click', outsideMenu); }
+
+/* ---------------------------------------------------------------- product detail + chart */
+async function openProduct(id) {
+  const p = S.byId.get(id);
+  if (!p) return;
+  const dlg = $('#product-dialog');
+  const body = $('#product-body');
+  const tile = (k, v, s) => el('div.tile', null, el('div.k', { text: k }), el('div.v', { text: v }), s ? el('div.s', { text: s }) : null);
+  const chartBox = el('div.chart', null, el('p.muted.small', { text: 'Loading price history…' }));
+  const epsBox = el('div');
+  let range = '1y';
+  const rangeBtns = el('div.row', null, ...[['1y', '12 months'], ['all', 'All history']].map(([k, label]) => el('button.btn.btn-sm', {
+    text: label, dataset: { range: k }, class: k === range ? 'btn-primary' : '',
+    onclick: (e) => { range = k; for (const b of e.currentTarget.parentNode.children) b.classList.toggle('btn-primary', b.dataset.range === k); if (hist) drawChart(chartBox, p, hist, range); },
+  })));
+  body.replaceChildren(
+    el('button.btn.btn-sm.dlg-close', { text: 'Close', onclick: () => dlg.close() }),
+    el('div.pd-head', null,
+      el('div', null,
+        el('h2.pd-title', { text: p.name }),
+        el('div.muted.small', { text: [p.size, p.categoryName, p.group].filter(Boolean).join(' · ') }),
+        el('div.prod-pattern', { text: patternLine(p) }),
+        el('div.small', { style: 'margin-top:6px' }, el('a', { href: `https://www.woolworths.com.au/shop/productdetails/${p.id}`, target: '_blank', rel: 'noopener', text: 'View on woolworths.com.au ↗' }))),
+      el('div', { style: 'display:grid;gap:8px;justify-items:end' }, priceTag(p),
+        el('button.btn.btn-primary.btn-sm', { text: '+ Add to cart', onclick: (e) => openAddMenu(e.currentTarget, p) }))),
+    el('div.tiles', null,
+      tile('Regular price', money(p.regular)),
+      tile('Usual special price', money(p.typicalSalePrice), p.typicalDiscount ? `${pct(p.typicalDiscount)} off` : 'no specials seen'),
+      tile('Specials per year', p.salesPerYear ?? '–', [p.halfPriceCount ? `${p.halfPriceCount} at half price` : null, p.historyDays < 300 ? `from ${Math.round(p.historyDays / 30.4)} months of data` : null].filter(Boolean).join(' · ') || null),
+      tile('Time between specials', p.medianGap ? `~${gapText(p.medianGap)}` : '–', p.confidence ? `${p.confidence} confidence` : 'no reliable pattern'),
+      tile(p.onSale ? 'Special likely ends' : 'Next special expected', p.onSale ? fmtDate(p.saleEndEst) : (p.nextSale ? fmtDate(p.nextSale) : '–'),
+        p.onSale ? `started ${fmtDate(p.saleStart)}` : (p.nextSale ? relDays(p.nextSale) : null))),
+    el('div.row', { style: 'justify-content:space-between' }, el('h2', { text: 'Price history' }), rangeBtns),
+    chartBox,
+    el('div.chart-key', null, el('span', null, el('span.k-line'), 'Price'), el('span', null, el('span.k-band'), 'On special'), el('span', null, el('span.k-dash'), `Regular price (${money(p.regular)})`)),
+    epsBox,
+    el('p.hint', { text: `Price history since ${fmtDate(p.firstSeen, true)}.` }));
+  if (!dlg.open) dlg.showModal();
+  let hist = null;
+  try { hist = await loadHistory(p.id); } catch { chartBox.replaceChildren(el('p.muted.small', { text: "Couldn't load the price history. Close this and try again." })); return; }
+  drawChart(chartBox, p, hist, range);
+  const eps = [...hist.episodes].reverse();
+  epsBox.replaceChildren(el('h2', { text: `Specials in the last 12 months (${eps.length})`, style: 'margin-bottom:8px' }),
+    eps.length ? el('div.episodes-wrap', null, el('table.episodes', null,
+      el('thead', null, el('tr', null, el('th', { text: 'From' }), el('th', { text: 'To' }), el('th.r', { text: 'Price' }), el('th.r', { text: 'Discount' }))),
+      el('tbody', null, eps.map((e) => el('tr', null, el('td', { text: fmtDate(e.start, true) }), el('td', { text: e.ongoing ? 'now' : fmtDate(e.end, true) }), el('td.r', { text: money(e.price) }), el('td.r', { text: pct(e.discount) }))))))
+      : el('p.muted.small', { text: 'No specials recorded in the last 12 months.' }));
+}
+function niceStep(raw) { const pow = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / pow; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * pow; }
+function drawChart(box, p, data, range) {
+  box.replaceChildren();
+  const DAY = 86400000;
+  const T = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+  const hist = data.history.map((h) => ({ t: T(h.date), price: h.price }));
+  if (!hist.length) { box.append(el('p.muted.small', { text: 'No price history recorded.' })); return; }
+  const t1 = T(S.meta.dataDate) + DAY;
+  const t0 = range === 'all' ? hist[0].t : Math.max(hist[0].t, t1 - 365 * DAY);
+  const priceAt = (t) => { let v = hist[0].price; for (const h of hist) { if (h.t <= t) v = h.price; else break; } return v; };
+  const pts = [{ t: t0, price: priceAt(t0) }, ...hist.filter((h) => h.t > t0)];
+  const W = 820, H = 260, m = { l: 50, r: 100, t: 14, b: 28 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const maxP = Math.max(...pts.map((d) => d.price), p.regular || 0);
+  const step = niceStep(maxP / 4);
+  const yMax = Math.ceil((maxP * 1.08) / step) * step;
+  const x = (t) => m.l + ((t - t0) / (t1 - t0)) * iw;
+  const y = (v) => m.t + ih - (v / yMax) * ih;
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Price history for ${p.name}` });
+  const text = (attrs, s) => { const n = svg('text', { 'font-size': 11, fill: 'var(--muted)', ...attrs }); n.textContent = s; return n; };
+  for (let v = 0; v <= yMax + 1e-9; v += step) {
+    root.append(svg('line', { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: 'var(--grid)', 'stroke-width': 1 }));
+    root.append(text({ x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, '$' + (step < 1 ? v.toFixed(2) : v.toFixed(0))));
+  }
+  const months = [];
+  const d0 = new Date(t0); let d = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1));
+  for (; d.getTime() < t1; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) months.push(d);
+  const every = Math.ceil(months.length / 12);
+  months.forEach((md, i) => {
+    if (i % every) return;
+    const tx = x(md.getTime());
+    root.append(svg('line', { x1: tx, x2: tx, y1: m.t + ih, y2: m.t + ih + 4, stroke: 'var(--muted)' }));
+    root.append(text({ x: tx, y: H - 8, 'text-anchor': 'middle' }, md.getUTCMonth() === 0 ? String(md.getUTCFullYear()) : md.toLocaleDateString('en-AU', { month: 'short', timeZone: 'UTC' })));
+  });
+  for (const e of data.episodes) {
+    const s = Math.max(T(e.start), t0), en = Math.min(T(e.end) + DAY, t1);
+    if (en > s) root.append(svg('rect', { x: x(s), y: m.t, width: Math.max(1, x(en) - x(s)), height: ih, fill: 'var(--sale-band)' }));
+  }
+  if (p.regular) {
+    root.append(svg('line', { x1: m.l, x2: m.l + iw, y1: y(p.regular), y2: y(p.regular), stroke: 'var(--muted)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    root.append(text({ x: m.l + iw + 8, y: y(p.regular) + 4, fill: 'var(--ink-2)' }, `Regular ${money(p.regular)}`));
+  }
+  let dp = `M${x(pts[0].t)},${y(pts[0].price)}`;
+  for (let i = 1; i < pts.length; i++) dp += `H${x(pts[i].t)}V${y(pts[i].price)}`;
+  dp += `H${x(t1)}`;
+  root.append(svg('path', { d: dp, fill: 'none', stroke: 'var(--chart-line)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  const last = pts[pts.length - 1];
+  root.append(svg('circle', { cx: x(t1), cy: y(last.price), r: 4.5, fill: 'var(--chart-line)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+  if (Math.abs(y(last.price) - y(p.regular || -999)) > 14) root.append(text({ x: m.l + iw + 8, y: y(last.price) + 4, fill: 'var(--ink)', 'font-weight': 600 }, `Now ${money(last.price)}`));
+  const cross = svg('line', { y1: m.t, y2: m.t + ih, stroke: 'var(--ink-2)', 'stroke-width': 1, visibility: 'hidden' });
+  const dot = svg('circle', { r: 4.5, fill: 'var(--chart-line)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
+  const hit = svg('rect', { x: m.l, y: 0, width: iw, height: H, fill: 'transparent' });
+  root.append(cross, dot, hit);
+  const tip = el('div.tip', { hidden: true });
+  const epAt = (t) => data.episodes.find((e) => t >= T(e.start) && t < T(e.end) + DAY);
+  const move = (clientX, clientY) => {
+    const r = root.getBoundingClientRect();
+    const sx = ((clientX - r.left) / r.width) * W;
+    const t = Math.min(t1 - DAY, Math.max(t0, t0 + ((sx - m.l) / iw) * (t1 - t0)));
+    const day = Math.floor(t / DAY) * DAY;
+    const price = priceAt(day);
+    const ep = epAt(day);
+    for (const n of [cross]) { n.setAttribute('x1', x(day)); n.setAttribute('x2', x(day)); n.setAttribute('visibility', 'visible'); }
+    dot.setAttribute('cx', x(day)); dot.setAttribute('cy', y(price)); dot.setAttribute('visibility', 'visible');
+    const ref = ep ? ep.price / (1 - ep.discount) : null;
+    tip.replaceChildren(el('div.muted', { text: fmtDate(new Date(day).toISOString().slice(0, 10), true) }),
+      el('div', null, el('b', { text: money(price) }), ep ? ` · on special, ${pct(Math.max(0, 1 - price / ref))} off ${money(ref)}` : ''));
+    tip.hidden = false;
+    tip.style.left = Math.min(clientX + 14, window.innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = Math.max(8, clientY - tip.offsetHeight - 10) + 'px';
+  };
+  hit.addEventListener('pointermove', (ev) => move(ev.clientX, ev.clientY));
+  hit.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); });
+  box.append(root, tip);
+}
+
+/* ---------------------------------------------------------------- carts */
+function renderCartList() {
+  const box = $('#cart-list');
+  if (!carts().length) { box.replaceChildren(el('p.muted.small', { text: 'No carts yet. Create one, then add products from Deals.' })); return; }
+  box.replaceChildren(...carts().map((c) => {
+    const v = P.planCart(c, S.byId, prefs(), S.today);
+    return el('button.cart-link', { class: c.id === S.cartId ? 'active' : '', onclick: () => { S.cartId = c.id; lsSet('sp:cart', c.id); renderCarts(); } },
+      el('b', { text: c.name }),
+      el('span.muted.small', { text: `${c.type === 'maximiser' ? 'Savings maximiser' : 'Standard'} · ${c.items.length} item${c.items.length === 1 ? '' : 's'}` }),
+      v.totals.itemsOnSale ? el('span.badge.b-sale', { text: `${v.totals.itemsOnSale} on special`, style: 'margin-left:6px' }) : null);
+  }));
+}
+function renderCarts() {
+  if (!Store.data) return;
+  if (S.cartId && !findCart(S.cartId)) S.cartId = null;
+  if (!S.cartId && carts().length) S.cartId = carts()[0].id;
+  renderCartList();
+  const box = $('#cart-detail');
+  const importBar = Store.offerImport ? el('div.import', null,
+    `You have ${Store.local.carts.length} cart${Store.local.carts.length === 1 ? '' : 's'} saved in this browser.`,
+    el('button.btn.btn-sm', { text: 'Copy them to my account', onclick: () => {
+      const have = new Set(carts().map((c) => c.id));
+      for (const c of Store.local.carts) if (!have.has(c.id)) carts().push(JSON.parse(JSON.stringify(c)));
+      Store.offerImport = false; commit(); renderCarts(); toast('Carts copied to your account');
+    } })) : null;
+  const c = S.cartId && findCart(S.cartId);
+  if (!c) {
+    box.replaceChildren(...[importBar, el('div.empty', null,
+      el('p', { text: 'Save preset carts for your regular shops.' }),
+      el('p.small', { text: 'A Savings maximiser cart tells you how many of each item to buy when it’s on special, so you’re covered until the next special.' }),
+      el('button.btn.btn-primary', { text: '+ New cart', onclick: async () => { const n = await newCartDialog(); if (n) { S.cartId = n.id; renderCarts(); } } }))].filter(Boolean));
+    return;
+  }
+  if (!S.products.length) { box.replaceChildren(el('p.muted', { text: 'Loading prices…' })); return; }
+  const view = P.planCart(c, S.byId, prefs(), S.today);
+  const typeSel = el('select', { 'aria-label': 'Cart type', onchange: (e) => { c.type = e.target.value; touch(c); commit(); renderCarts(); } },
+    el('option', { value: 'standard', text: 'Standard cart' }), el('option', { value: 'maximiser', text: 'Savings maximiser' }));
+  typeSel.value = c.type;
+  const title = el('h2', { text: c.name });
+  const renameBtn = el('button.btn.btn-sm', { text: 'Rename', onclick: () => startRename(c, title, renameBtn) });
+  const delBtn = el('button.btn.btn-sm.btn-danger', { text: 'Delete', onclick: () => {
+    if (!delBtn.classList.contains('armed')) { delBtn.classList.add('armed'); delBtn.textContent = 'Click again to delete'; setTimeout(() => { delBtn.classList.remove('armed'); delBtn.textContent = 'Delete'; }, 4000); return; }
+    Store.data.carts = carts().filter((x) => x.id !== c.id); commit(); S.cartId = null; toast(`Deleted ${c.name}`); renderCarts();
+  } });
+  box.replaceChildren(...[
+    importBar,
+    el('div.cart-head', null, title, typeSel, el('span.grow'),
+      el('button.btn.btn-sm', { text: 'Copy shopping list', onclick: () => copyList(c) }),
+      renameBtn,
+      el('button.btn.btn-sm', { text: 'Duplicate', onclick: () => {
+        const n = JSON.parse(JSON.stringify(c)); n.id = newId(); n.name = (c.name + ' (copy)').slice(0, 80); touch(n); carts().push(n); commit(); S.cartId = n.id; toast('Cart duplicated'); renderCarts();
+      } }),
+      delBtn),
+    tiles(c, view),
+    c.type === 'maximiser' ? el('p.hint', { text: 'For each item, say how many you use and how often. When an item is on special, you’ll see how many to buy to last until its next expected special. Optional: how many you already have, and how many days it keeps.' }) : null,
+    c.items.length ? el('div.lines', null, view.lines.map((l) => (c.type === 'maximiser' ? maxLine(c, l) : stdLine(c, l))))
+      : el('div.empty', null, el('p', { text: 'This cart is empty.' }), el('button.btn', { text: 'Find products in Deals', onclick: () => show('deals') })),
+  ].filter(Boolean));
+}
+function startRename(c, title, btn) {
+  const input = el('input', { value: c.name, maxlength: 80, 'aria-label': 'Cart name', style: 'font-size:1.1rem;min-width:0;width:240px' });
+  const done = (save) => {
+    const name = input.value.trim();
+    if (save && name) { c.name = name.slice(0, 80); touch(c); commit(); }
+    renderCarts();
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
+  title.replaceWith(input);
+  btn.replaceWith(el('button.btn.btn-primary.btn-sm', { text: 'Save name', onclick: () => done(true) }));
+  input.focus(); input.select();
+}
+function tiles(c, view) {
+  const t = view.totals;
+  const tile = (k, v, s) => el('div.tile', null, el('div.k', { text: k }), el('div.v', { text: v }), s ? el('div.s', { text: s }) : null);
+  return el('div.tiles', { id: 'cart-tiles' },
+    tile('This shop', money(t.costNow), c.type === 'maximiser' ? 'for the recommended quantities' : `${t.itemCount} item${t.itemCount === 1 ? '' : 's'}`),
+    tile('Saving on specials', money(t.savingNow), 'vs regular prices'),
+    tile('On special now', `${t.itemsOnSale} / ${t.itemCount}`, 'items in this cart'),
+    c.type === 'maximiser' ? tile('Est. yearly saving', money(t.yearlySaving), 'if you always stock up on special') : null);
+}
+/** After editing an item, update its recommendation and the totals without rebuilding the inputs. */
+function patchCart(c) {
+  const view = P.planCart(c, S.byId, prefs(), S.today);
+  $('#cart-tiles')?.replaceWith(tiles(c, view));
+  for (const l of view.lines) {
+    const row = document.querySelector(`.line[data-pid="${l.item.productId}"]`);
+    if (!row) continue;
+    row.querySelector('.dyn')?.replaceWith(c.type === 'maximiser' ? recBlock(l) : stdTotal(l));
+  }
+  renderCartList();
+}
+function productCell(l) {
+  const p = l.product;
+  if (!p) return el('div', null, el('div.prod-name', { text: `Product #${l.item.productId}` }), el('div.muted.small', { text: 'No longer in the Woolworths data' }));
+  return el('div.prod-main', { onclick: () => openProduct(p.id), title: 'Show price history' }, thumb(p.id), el('div', null,
+    el('div.prod-name', { text: p.name }),
+    el('div.prod-meta', null, [p.size, money(p.price) + (p.onSale ? ` (was ${money(p.regular)})` : '')].filter(Boolean).join(' · '), ' ',
+      p.onSale ? el('span.badge.b-sale', { text: `${pct(p.discount)} off` }) : null)));
+}
+function stdTotal(l) {
+  return el('div.dyn', { style: 'text-align:right' }, el('div.num', { style: 'font-weight:700', text: money(l.plan.costNow) }),
+    l.plan.savingNow ? el('div.small', { style: 'color:var(--good-ink)', text: `save ${money(l.plan.savingNow)}` }) : null);
+}
+function stdLine(c, l) {
+  const pid = l.item.productId, p = l.product;
+  const save = debounce(() => patchCart(c), 150);
+  const input = el('input.num', { type: 'number', min: 0, max: 999, value: l.item.qty, 'aria-label': 'Quantity',
+    oninput: (e) => { updateItem(c.id, pid, { qty: clampNum(e.target.value, 0, 999, 0, true) }); save(); } });
+  const bump = (d) => { input.value = clampNum(Number(input.value || 0) + d, 0, 999, 0, true); input.dispatchEvent(new Event('input')); };
+  return el('div.line.std', { dataset: { pid }, class: p && p.onSale ? 'on-sale' : '' },
+    productCell(l),
+    el('div.small.muted', { text: p ? (p.onSale ? `special until ~${fmtDate(p.saleEndEst)}` : (p.nextSale ? `next special ~${fmtDate(p.nextSale)}` : '')) : '' }),
+    el('div.stepper', null, el('button', { text: '−', 'aria-label': 'One less', onclick: () => bump(-1) }), input, el('button', { text: '+', 'aria-label': 'One more', onclick: () => bump(1) })),
+    stdTotal(l),
+    el('button.x', { text: '×', title: 'Remove', 'aria-label': 'Remove item', onclick: () => { removeItem(c.id, pid); renderCarts(); } }));
+}
+const STATUS = {
+  'on-sale': ['b-sale', 'On special — stock up'], wait: ['b-info', 'Wait for special'], due: ['b-warn', 'Special due soon'],
+  'no-pattern': ['b-muted', 'Buy as needed'], 'no-usage': ['b-muted', 'Set your usage'], missing: ['b-muted', 'Unavailable'],
+};
+function recBlock(l) {
+  const plan = l.plan;
+  const [cls, label] = STATUS[plan.status] || ['b-muted', plan.status];
+  const cost = plan.buyNow ? `${plan.buyNow} × ${money(plan.price)} = ${money(plan.costNow)}${plan.savingNow ? ` · save ${money(plan.savingNow)}` : ''}` : '';
+  const yearly = plan.yearlySaving ? `${cost ? ' · ' : ''}≈${money(plan.yearlySaving)}/yr by stocking up on specials` : '';
+  return el('div.rec.dyn', null,
+    el('div.rec-qty', null, el('span.lbl', { text: 'Buy now' }), el('span.q', { text: String(plan.buyNow ?? 0) })),
+    el('div', null, el('span.badge.' + cls, { text: label }), el('div.rec-text', { text: plan.reason || '' }), el('div.rec-cost', { text: cost + yearly })));
+}
+function maxLine(c, l) {
+  const pid = l.item.productId, it = l.item, p = l.product;
+  const patch = debounce(() => patchCart(c), 150);
+  const set = (fields) => { updateItem(c.id, pid, fields); patch(); };
+  const period = el('select', { 'aria-label': 'Usage period', onchange: (e) => set({ usagePeriod: e.target.value }) },
+    ...['day', 'week', 'fortnight', 'month', 'year'].map((v) => el('option', { value: v, text: 'per ' + v })));
+  period.value = it.usagePeriod;
+  return el('div.line.max', { dataset: { pid }, class: p && p.onSale ? 'on-sale' : '' },
+    el('div', null, productCell(l),
+      el('div.usage', null,
+        el('label', null, 'I use', el('input.n', { type: 'number', min: 0, step: 'any', value: it.usageQty, 'aria-label': 'Units used', oninput: (e) => { if (e.target.value !== '') set({ usageQty: clampNum(e.target.value, 0, 9999, 0) }); } })), period),
+      el('div.usage', null,
+        el('label', { title: 'How many you already have at home' }, 'Have', el('input.n', { type: 'number', min: 0, step: 'any', value: it.onHand, 'aria-label': 'Already have', oninput: (e) => set({ onHand: clampNum(e.target.value || 0, 0, 9999, 0) }) })),
+        el('label', { title: 'Leave blank for long-life items' }, 'Keeps', el('input.n', { type: 'number', min: 1, step: 1, value: it.shelfLifeDays ?? '', placeholder: '—', 'aria-label': 'Keeps for days', oninput: (e) => set({ shelfLifeDays: e.target.value === '' ? null : clampNum(e.target.value, 1, 3650, null, true) }) }), 'days'))),
+    recBlock(l),
+    el('button.x', { text: '×', title: 'Remove', 'aria-label': 'Remove item', onclick: () => { removeItem(c.id, pid); renderCarts(); } }));
+}
+function copyList(c) {
+  const view = P.planCart(c, S.byId, prefs(), S.today);
+  const rows = view.lines.filter((l) => l.product && l.plan.buyNow > 0).map((l) => {
+    const p = l.product;
+    return `${l.plan.buyNow} × ${p.name}${p.size ? ' ' + p.size : ''} — ${money(p.price)} ea${p.onSale ? ` (special, save ${money(l.plan.savingNow)})` : ''}`;
+  });
+  const text = [`${c.name} — shopping list for ${fmtDate(S.today)}`, '', ...rows, '', `Total ${money(view.totals.costNow)} · saving ${money(view.totals.savingNow)}`].join('\n');
+  const fallback = () => { $('#copy-text').value = text; $('#copy-dialog').showModal(); $('#copy-text').select(); };
+  try {
+    navigator.clipboard.writeText(text).then(() => toast(`Copied ${rows.length} item${rows.length === 1 ? '' : 's'} to the clipboard`), fallback);
+  } catch { fallback(); }
+}
+
+/* new-cart dialog: resolves with the new cart, or null */
+let newCartResolve = null;
+function newCartDialog() {
+  if (newCartResolve) newCartResolve(null);
+  $('#cart-form').reset();
+  $('#cart-dialog').showModal();
+  $('#cart-name').focus();
+  return new Promise((r) => { newCartResolve = r; });
+}
+function finishNewCart(c) { $('#cart-dialog').close(); const r = newCartResolve; newCartResolve = null; if (r) r(c); }
+
+/* ---------------------------------------------------------------- options */
+function renderOptions() {
+  if (!Store.data) return;
+  $('#pref-shop').value = prefs().shopEveryDays;
+  $('#pref-weeks').value = prefs().maxStockWeeks;
+  $('#pref-gap').value = prefs().gapMode;
+  renderSaveState();
+  renderRefreshInfo();
+}
+function renderRefreshInfo() {
+  return;
+  $('#refresh-info').textContent = 'You own this page. Its prices are refreshed every day at 12:00 by your scheduled Claude task "Specials Planner price refresh", while the Claude desktop app is open. To refresh now, run that task from Scheduled tasks in the Claude app.';
+}
+
+/* ---------------------------------------------------------------- boot */
+function boot() {
+  for (const v of VIEWS) $('#tab-' + v).addEventListener('click', () => show(v));
+  window.addEventListener('hashchange', () => show(location.hash.slice(1), false));
+  $('#q').addEventListener('input', debounce(() => runSearch(true), 200));
+  for (const id of ['#group', '#sort', '#f-pattern', '#f-sale']) $(id).addEventListener('change', () => runSearch(true));
+  $('#f-half').addEventListener('change', (e) => { if (e.target.checked) $('#f-sale').checked = true; runSearch(true); });
+  $('#more').addEventListener('click', () => { S.shown += 40; runSearch(false); });
+  $('#check-now').addEventListener('click', () => checkForUpdate(true));
+  $('#check-now-2').addEventListener('click', () => checkForUpdate(true));
+  $('#new-cart').addEventListener('click', async () => { const c = await newCartDialog(); if (c) { S.cartId = c.id; lsSet('sp:cart', c.id); renderCarts(); } });
+  $('#cart-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const c = createCart(String(fd.get('name') || ''), fd.get('type') === 'maximiser' ? 'maximiser' : 'standard');
+    toast(`Created ${c.name}`);
+    finishNewCart(c);
+    renderCartList();
+  });
+  $('#cart-cancel').addEventListener('click', () => finishNewCart(null));
+  $('#cart-dialog').addEventListener('cancel', () => finishNewCart(null));
+  $('#copy-close').addEventListener('click', () => $('#copy-dialog').close());
+  $('#product-dialog').addEventListener('click', (e) => { if (e.target.id === 'product-dialog') e.target.close(); });
+  $('#prefs-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    Store.data.prefs = normalise({ prefs: { shopEveryDays: $('#pref-shop').value, maxStockWeeks: $('#pref-weeks').value, gapMode: $('#pref-gap').value } }).prefs;
+    commit(); renderOptions();
+    $('#prefs-saved').textContent = 'Saved.'; setTimeout(() => { $('#prefs-saved').textContent = ''; }, 2500);
+  });
+  show(location.hash.slice(1) || 'deals', false);
+  initStore();
+  loadData().then(() => refreshView()).catch(() => {
+    $('#count').textContent = "Couldn't load the price data. Reload the page to try again.";
+    $('#status').replaceChildren(el('span.dot.stale'), 'Prices unavailable');
+  });
+  setInterval(() => { S.today = localISO(); if (document.visibilityState === 'visible') checkForUpdate(false); }, 15 * 60 * 1000);
+}
+boot();
+</script>
+</body>
+</html>
