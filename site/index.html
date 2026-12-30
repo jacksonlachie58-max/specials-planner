@@ -487,7 +487,7 @@ function renderStatus() {
   st.title = `${S.meta.productCount.toLocaleString()} products · ${S.meta.onSaleCount.toLocaleString()} on special · updated ${new Date(S.meta.builtAt).toLocaleString('en-AU')}`;
   for (const b of [$('#check-now'), $('#check-now-2')]) b.disabled = checking;
   $('#data-info').textContent = `${S.meta.productCount.toLocaleString()} Woolworths products, prices as of ${fmtDate(S.meta.dataDate, true)} (${S.meta.onSaleCount.toLocaleString()} on special). Last refreshed ${new Date(S.meta.builtAt).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })}.`;
-  if (age > 2) notice(`These prices are from ${fmtDate(S.meta.dataDate)}. The daily refresh hasn't run for a few days, so current specials may differ.`);
+  if (age > 2) notice(`These prices are from ${fmtDate(S.meta.dataDate)}. No newer prices have been published since then, so items marked \"on special\" may not be any more. Check the price at Woolworths before you stock up.`);
 }
 
 /* ---------------------------------------------------------------- saved carts (account or this browser) */
